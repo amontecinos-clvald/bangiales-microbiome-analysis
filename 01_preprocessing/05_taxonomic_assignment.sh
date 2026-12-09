@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reconstructed portfolio workflow; not an archived historical script.
+# Reconstructed portfolio workflow; not an archived historical script amv.
 # Usage: bash 05_taxonomic_assignment.sh rep-seqs.qza classifier.qza output_dir [jobs]
 set -Eeuo pipefail
 if (( $# < 3 || $# > 4 )); then
