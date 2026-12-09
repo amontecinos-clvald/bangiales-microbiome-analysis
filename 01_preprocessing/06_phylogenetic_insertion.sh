@@ -35,3 +35,4 @@ qiime tools export --input-path "$out/tree-matched-table.qza" --output-path "$ou
 qiime tools export --input-path "$out/tree-unmatched-table.qza" --output-path "$out/unmatched_export"
 (cd "$out"; sha256sum -- ./*.qza > output_checksums.sha256)
 echo 'Completed. Audit removed feature counts and read abundance before accepting the matched table.'
+
