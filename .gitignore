@@ -1,55 +1,155 @@
-# History files
+
+# ==================================================
+# R environment and session files
+# ==================================================
+
 .Rhistory
 .Rapp.history
-
-# Session Data files
 .RData
 .RDataTmp
-
-# User-specific files
 .Ruserdata
-
-# Example code in package build process
-*-Ex.R
-
-# Output files from R CMD build
-/*.tar.gz
-
-# Output files from R CMD check
-/*.Rcheck/
-
-# RStudio files
 .Rproj.user/
+.Renviron
+.Renviron.*
+*.rds
+*.RDS
+*.RData
+*.rda
+*.RDA
 
-# produced vignettes
-vignettes/*.html
-vignettes/*.pdf
+# ==================================================
+# R build and temporary files
+# ==================================================
 
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
-.httr-oauth
-
-# knitr and R markdown default cache directories
-*_cache/
-/cache/
-
-# Temporary files created by R markdown
+*-Ex.R
+/*.tar.gz
+/*.Rcheck/
 *.utf8.md
 *.knit.md
-
-# R Environment Variables
-.Renviron
-.env
-
-# pkgdown site
-docs/
-
-# translation temp files
+*_cache/
+/cache/
+vignettes/*.html
+vignettes/*.pdf
 po/*~
-
-# RStudio Connect folder
 rsconnect/
-
-# compiled code 
 src/*.o
 src/*.so
 src/*.dll
+
+# ==================================================
+# Raw sequencing data
+# ==================================================
+
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.fasta
+*.fasta.gz
+*.fa
+*.fna
+*.fas
+*.fast5
+*.bam
+*.sam
+
+# ==================================================
+# QIIME 2 artifacts and phylogenetic data
+# ==================================================
+
+*.qza
+*.qzv
+*.biom
+*.nwk
+*.newick
+*.tree
+*.treefile
+*.contree
+*.nexus
+
+# ==================================================
+# Confidential research data
+# ==================================================
+
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+
+/data/*
+!/data/README.md
+!/data/synthetic/
+!/data/synthetic/**/
+!/data/synthetic/*.csv
+!/data/synthetic/*.tsv
+!/data/synthetic/*.fasta
+!/data/synthetic/*.nwk
+
+# ==================================================
+# Analytical outputs
+# ==================================================
+
+PORTFOLIO_*/
+results/
+outputs/
+figures/
+raw_data/
+private/
+manuscripts/
+*.pdf
+*.png
+*.tiff
+*.tif
+*.jpeg
+*.jpg
+*.docx
+
+# Approved documentation assets
+!/docs/assets/*.png
+!/docs/assets/*.svg
+
+# ==================================================
+# Dependency management
+# ==================================================
+
+renv/library/
+renv/staging/
+renv/cache/
+renv/local/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# ==================================================
+# Credentials and local configuration
+# ==================================================
+
+.httr-oauth
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets/
+
+# ==================================================
+# Logs and temporary files
+# ==================================================
+
+*.log
+*.tmp
+*.bak
+*.swp
+
+# ==================================================
+# Operating system and IDE files
+# ==================================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
