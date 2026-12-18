@@ -77,7 +77,7 @@ run_q1 <- function(input, output, seed = 2026L, nperm = 999L) {
   message('Q1 audit completed: ',output)
   invisible(results)
 }
-if (sys.nframe()==0L) {
+if (!interactive() && sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly=TRUE)
   if(length(args)!=2L) stop('Usage: Rscript bangiales_q1_beta.R input.rds new_output_directory')
   run_q1(args[1],args[2])
