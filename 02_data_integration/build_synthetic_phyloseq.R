@@ -1,27 +1,31 @@
 
 # ============================================================
-# Synthetic microbiome data integration
-# Bangiales Microbiome Analysis
-# Author: Alejandro Montecinos, PhD
+# BANGIALES MICROBIOME ANALYSIS
+# Synthetic data integration module
 #
-# Purpose:
-# Integrate synthetic abundance, metadata, taxonomy and
-# phylogenetic information into a validated phyloseq object.
+# Integrates:
+#   - ASV abundance table
+#   - Sample metadata
+#   - Taxonomic assignments
+#   - Rooted phylogenetic tree
 #
-# No confidential research data are required.
+# Includes computational integrity checks and provenance.
 # ============================================================
 
 build_synthetic_phyloseq <- function(
     input_dir = "data/synthetic",
     output_dir = "outputs/synthetic"
 ) {
-
+  
   # ----------------------------------------------------------
-  # 1. Dependency checks
+  # 1. Dependencies
   # ----------------------------------------------------------
-
-  required_packages <- c("phyloseq", "ape")
-
+  
+  required_packages <- c(
+    "phyloseq",
+    "ape"
+  )
+  
   missing_packages <- required_packages[
     !vapply(
       required_packages,
@@ -30,18 +34,19 @@ build_synthetic_phyloseq <- function(
       FUN.VALUE = logical(1)
     )
   ]
-
-  if (length(missing_packages) > 0) {
+  
+  if (length(missing_packages) > 0L) {
+    
     stop(
       "Missing packages: ",
       paste(missing_packages, collapse = ", ")
     )
   }
-
+  
   # ----------------------------------------------------------
-  # 2. Input file validation
+  # 2. Input files
   # ----------------------------------------------------------
-
+  
   files <- file.path(
     input_dir,
     c(
@@ -51,8 +56,9 @@ build_synthetic_phyloseq <- function(
       "synthetic_tree.nwk"
     )
   )
-
+  
   if (!all(file.exists(files))) {
+    
     stop(
       "Missing input files: ",
       paste(
@@ -61,38 +67,40 @@ build_synthetic_phyloseq <- function(
       )
     )
   }
-
+  
   # ----------------------------------------------------------
-  # 3. Import abundance matrix
+  # 3. ASV abundance table
   # ----------------------------------------------------------
-
-  abundance <- read.csv(
-    files[1],
-    row.names = 1,
-    check.names = FALSE
+  
+  abundance <- as.matrix(
+    read.csv(
+      files[1],
+      row.names = 1,
+      check.names = FALSE
+    )
   )
-
-  abundance <- as.matrix(abundance)
-
+  
   stopifnot(
     is.numeric(abundance),
     all(is.finite(abundance)),
     all(abundance >= 0),
     all(abundance == floor(abundance)),
     !anyDuplicated(rownames(abundance)),
-    !anyDuplicated(colnames(abundance))
+    !anyDuplicated(colnames(abundance)),
+    all(rowSums(abundance) > 0),
+    all(colSums(abundance) > 0)
   )
-
+  
   # ----------------------------------------------------------
-  # 4. Import metadata
+  # 4. Sample metadata
   # ----------------------------------------------------------
-
+  
   metadata <- read.csv(
     files[2],
     row.names = 1,
     stringsAsFactors = FALSE
   )
-
+  
   required_variables <- c(
     "Compartment",
     "Host",
@@ -100,9 +108,12 @@ build_synthetic_phyloseq <- function(
     "Season",
     "Replicate"
   )
-
+  
   stopifnot(
-    all(required_variables %in% colnames(metadata)),
+    all(
+      required_variables %in%
+        colnames(metadata)
+    ),
     !anyDuplicated(rownames(metadata)),
     !anyNA(metadata[, required_variables]),
     setequal(
@@ -110,37 +121,44 @@ build_synthetic_phyloseq <- function(
       rownames(metadata)
     )
   )
-
+  
   metadata <- metadata[
     colnames(abundance),
     ,
     drop = FALSE
   ]
-
+  
   factor_variables <- c(
     "Compartment",
     "Host",
     "Site",
     "Season"
   )
-
+  
   metadata[factor_variables] <- lapply(
     metadata[factor_variables],
     factor
   )
-
-  # ----------------------------------------------------------
-  # 5. Import taxonomy
-  # ----------------------------------------------------------
-
-  taxonomy <- read.csv(
-    files[3],
-    row.names = 1,
-    stringsAsFactors = FALSE
+  
+  stopifnot(
+    identical(
+      colnames(abundance),
+      rownames(metadata)
+    )
   )
-
-  taxonomy <- as.matrix(taxonomy)
-
+  
+  # ----------------------------------------------------------
+  # 5. Taxonomic assignments
+  # ----------------------------------------------------------
+  
+  taxonomy <- as.matrix(
+    read.csv(
+      files[3],
+      row.names = 1,
+      stringsAsFactors = FALSE
+    )
+  )
+  
   stopifnot(
     !anyDuplicated(rownames(taxonomy)),
     setequal(
@@ -148,19 +166,26 @@ build_synthetic_phyloseq <- function(
       rownames(taxonomy)
     )
   )
-
+  
   taxonomy <- taxonomy[
     rownames(abundance),
     ,
     drop = FALSE
   ]
-
+  
+  stopifnot(
+    identical(
+      rownames(abundance),
+      rownames(taxonomy)
+    )
+  )
+  
   # ----------------------------------------------------------
-  # 6. Import phylogenetic tree
+  # 6. Phylogenetic tree
   # ----------------------------------------------------------
-
+  
   tree <- ape::read.tree(files[4])
-
+  
   stopifnot(
     inherits(tree, "phylo"),
     !anyDuplicated(tree$tip.label),
@@ -169,57 +194,82 @@ build_synthetic_phyloseq <- function(
       tree$tip.label
     ),
     ape::is.rooted(tree),
+    !is.null(tree$edge.length),
     all(is.finite(tree$edge.length)),
     all(tree$edge.length > 0)
   )
-
+  
   # ----------------------------------------------------------
-  # 7. Construct phyloseq object
+  # 7. Build phyloseq object
   # ----------------------------------------------------------
-
+  
   ps <- phyloseq::phyloseq(
+    
     phyloseq::otu_table(
       abundance,
       taxa_are_rows = TRUE
     ),
-    phyloseq::sample_data(metadata),
-    phyloseq::tax_table(taxonomy),
-    phyloseq::phy_tree(tree)
+    
+    phyloseq::sample_data(
+      metadata
+    ),
+    
+    phyloseq::tax_table(
+      taxonomy
+    ),
+    
+    phyloseq::phy_tree(
+      tree
+    )
   )
-
+  
   # ----------------------------------------------------------
-  # 8. Validate integrated object
+  # 8. Validate abundance conservation
   # ----------------------------------------------------------
-
+  
   integrated_abundance <- as(
     phyloseq::otu_table(ps),
     "matrix"
   )
-
+  
   integrated_abundance <- integrated_abundance[
     rownames(abundance),
     colnames(abundance),
     drop = FALSE
   ]
-
+  
   max_discrepancy <- max(
-    abs(integrated_abundance - abundance)
+    abs(
+      integrated_abundance -
+        abundance
+    )
   )
-
+  
   stopifnot(
     phyloseq::nsamples(ps) == ncol(abundance),
     phyloseq::ntaxa(ps) == nrow(abundance),
-    sum(phyloseq::sample_sums(ps)) == sum(abundance),
+    
+    sum(
+      phyloseq::sample_sums(ps)
+    ) == sum(abundance),
+    
     max_discrepancy == 0,
-    all(phyloseq::sample_sums(ps) > 0),
-    all(phyloseq::taxa_sums(ps) > 0)
+    
+    all(
+      phyloseq::sample_sums(ps) > 0
+    ),
+    
+    all(
+      phyloseq::taxa_sums(ps) > 0
+    )
   )
-
+  
   # ----------------------------------------------------------
-  # 9. Generate computational audit
+  # 9. Computational audit
   # ----------------------------------------------------------
-
+  
   audit <- data.frame(
+    
     Metric = c(
       "Samples",
       "ASVs",
@@ -230,6 +280,7 @@ build_synthetic_phyloseq <- function(
       "Maximum_abundance_discrepancy",
       "Integrity_checks"
     ),
+    
     Value = c(
       phyloseq::nsamples(ps),
       phyloseq::ntaxa(ps),
@@ -240,19 +291,28 @@ build_synthetic_phyloseq <- function(
       max_discrepancy,
       "PASSED"
     ),
+    
     stringsAsFactors = FALSE
   )
-
+  
   # ----------------------------------------------------------
-  # 10. Export validated object and audit
+  # 10. Create output directory
   # ----------------------------------------------------------
-
+  
   dir.create(
     output_dir,
     recursive = TRUE,
     showWarnings = FALSE
   )
-
+  
+  stopifnot(
+    dir.exists(output_dir)
+  )
+  
+  # ----------------------------------------------------------
+  # 11. Export integrated object
+  # ----------------------------------------------------------
+  
   saveRDS(
     ps,
     file.path(
@@ -260,7 +320,7 @@ build_synthetic_phyloseq <- function(
       "synthetic_phyloseq.rds"
     )
   )
-
+  
   write.csv(
     audit,
     file.path(
@@ -269,17 +329,23 @@ build_synthetic_phyloseq <- function(
     ),
     row.names = FALSE
   )
-
+  
+  # ----------------------------------------------------------
+  # 12. Reproducibility
+  # ----------------------------------------------------------
+  
   writeLines(
-    capture.output(sessionInfo()),
+    capture.output(
+      sessionInfo()
+    ),
     file.path(
       output_dir,
       "session_info.txt"
     )
   )
-
+  
   checksums <- tools::md5sum(files)
-
+  
   write.csv(
     data.frame(
       File = basename(names(checksums)),
@@ -291,14 +357,44 @@ build_synthetic_phyloseq <- function(
     ),
     row.names = FALSE
   )
-
+  
   # ----------------------------------------------------------
-  # 11. Return results
+  # 13. Validate output files
   # ----------------------------------------------------------
-
+  
+  expected_files <- c(
+    "synthetic_phyloseq.rds",
+    "synthetic_integration_audit.csv",
+    "session_info.txt",
+    "input_checksums.csv"
+  )
+  
+  stopifnot(
+    all(
+      file.exists(
+        file.path(
+          output_dir,
+          expected_files
+        )
+      )
+    )
+  )
+  
+  # ----------------------------------------------------------
+  # 14. Report results
+  # ----------------------------------------------------------
+  
   print(ps)
-  print(audit)
-
+  
+  print(
+    audit,
+    row.names = FALSE
+  )
+  
+  cat(
+    "\nSynthetic phyloseq integration: PASSED\n"
+  )
+  
   invisible(
     list(
       phyloseq = ps,
@@ -307,10 +403,3 @@ build_synthetic_phyloseq <- function(
     )
   )
 }
-synthetic_result <- build_synthetic_phyloseq()
-
-ps_synthetic <- synthetic_result$phyloseq
-
-print(ps_synthetic)
-
-print(synthetic_result$audit)
