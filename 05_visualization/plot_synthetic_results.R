@@ -340,7 +340,7 @@ plot_synthetic_results <- function(
 
     result <- beta[[comp]]
 
-    distance <- result$distance
+    distance <- result[["bray"]]
 
     metadata <- as.data.frame(
       result$metadata
@@ -692,11 +692,11 @@ plot_synthetic_results <- function(
   cat("\n[4/5] Plotting variation partitioning\n")
 
   fractions <- c(
-    "host_pure",
-    "environment_pure",
-    "shared",
-    "residual"
-  )
+  "Pure_host",
+  "Pure_environment",
+  "Shared",
+  "Residual"
+)
 
   varpart_data <- do.call(
 
@@ -704,7 +704,22 @@ plot_synthetic_results <- function(
 
     lapply(compartments, function(comp) {
 
-      values <- beta[[comp]]$fractions
+            fraction_table <- beta[[comp]][["varpart_table"]]
+
+      stopifnot(
+        is.data.frame(fraction_table),
+        all(c("Fraction", "Adjusted_R2") %in%
+              names(fraction_table)),
+        nrow(fraction_table) == 4L,
+        !anyDuplicated(fraction_table$Fraction),
+        setequal(fraction_table$Fraction, fractions),
+        is.numeric(fraction_table$Adjusted_R2)
+      )
+
+      values <- stats::setNames(
+        fraction_table$Adjusted_R2,
+        fraction_table$Fraction
+      )
 
       stopifnot(
         all(fractions %in% names(values)),

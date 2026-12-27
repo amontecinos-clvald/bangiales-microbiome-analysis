@@ -379,9 +379,25 @@ run_q1 <- function(
 
     fractions <- vp$part$indfract
 
-    adjusted_r2 <- fractions[
-      , "Adj.R.square"
-    ]
+    # Support alternative vegan column names
+r2_candidates <- c(
+  "Adj.R.squared",
+  "Adj.R.square"
+)
+
+r2_column <- intersect(
+  r2_candidates,
+  colnames(fractions)
+)
+
+if (length(r2_column) != 1L) {
+  stop(
+    "Unexpected varpart output. Available columns: ",
+    paste(colnames(fractions), collapse = ", ")
+  )
+}
+
+adjusted_r2 <- fractions[[r2_column]]
 
     stopifnot(
       length(adjusted_r2) == 4L,
